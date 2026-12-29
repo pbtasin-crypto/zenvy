@@ -1,17 +1,19 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Home, Search, Compass, Bell, UserRound,
   Heart, MessageCircle, Send, Bookmark, Plus,
-  Image, Menu
+  Menu, LogOut
 } from 'lucide-react';
+import { supabase } from './supabase';
+import Auth from './Auth';
 
 const stories = [
-  { name: 'Your story', color: '#a855f7', own: true },
-  { name: 'Maya', color: '#ec4899' },
-  { name: 'Alex', color: '#f97316' },
-  { name: 'Sara', color: '#8b5cf6' },
-  { name: 'Noah', color: '#06b6d4' }
+  { name: 'Your story', own: true },
+  { name: 'Maya' },
+  { name: 'Alex' },
+  { name: 'Sara' },
+  { name: 'Noah' }
 ];
 
 const posts = [
@@ -34,9 +36,61 @@ const posts = [
 ];
 
 export default function App() {
+  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(true);
   const [liked, setLiked] = useState({});
   const [saved, setSaved] = useState({});
   const [active, setActive] = useState('Home');
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+
+      if (error) {
+        console.error(error.message);
+      }
+
+      setSession(data?.session ?? null);
+      setChecking(false);
+    });
+
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      alert(error.message);
+    }
+  }
+
+  if (checking) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <div className="auth-logo">Z</div>
+          <h1>Loading Zenvy...</h1>
+          <p>Please wait.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <Auth />;
+  }
 
   return (
     <div className="app">
@@ -45,10 +99,23 @@ export default function App() {
           <span className="brand-mark">Z</span>
           <span>Zenvy</span>
         </div>
+
         <div className="top-actions">
-          <button aria-label="Search"><Search /></button>
-          <button aria-label="Notifications"><Bell /></button>
-          <button className="create-btn" aria-label="Create"><Plus /></button>
+          <button aria-label="Search">
+            <Search />
+          </button>
+
+          <button aria-label="Notifications">
+            <Bell />
+          </button>
+
+          <button className="create-btn" aria-label="Create">
+            <Plus />
+          </button>
+
+          <button onClick={handleLogout} aria-label="Logout">
+            <LogOut />
+          </button>
         </div>
       </header>
 
@@ -57,7 +124,9 @@ export default function App() {
           <div>
             <p className="eyebrow">YOUR COMMUNITY</p>
             <h1>Discover your <span>moments.</span></h1>
-            <p className="subtitle">Share life. Find your people.</p>
+            <p className="subtitle">
+              Share life. Find your people.
+            </p>
           </div>
         </section>
 
@@ -66,10 +135,11 @@ export default function App() {
             <h2>Stories</h2>
             <span>View all</span>
           </div>
+
           <div className="stories">
             {stories.map((story) => (
               <button className="story" key={story.name}>
-                <div className="story-ring" style={{'--story-color': story.color}}>
+                <div className="story-ring">
                   <div className="story-avatar">
                     {story.own ? <Plus /> : story.name[0]}
                   </div>
@@ -83,44 +153,74 @@ export default function App() {
         <section className="feed-section">
           <div className="section-heading">
             <h2>Your Feed</h2>
-            <button className="feed-menu" aria-label="Feed menu"><Menu /></button>
+            <button className="feed-menu" aria-label="Feed menu">
+              <Menu />
+            </button>
           </div>
 
           {posts.map((post, index) => (
             <article className="post" key={post.username}>
               <div className="post-header">
-                <div className="post-avatar">{post.name[0]}</div>
+                <div className="post-avatar">
+                  {post.name[0]}
+                </div>
+
                 <div className="post-user">
                   <strong>{post.name}</strong>
                   <span>{post.username} · {post.time}</span>
                 </div>
-                <button className="more-btn" aria-label="More options">•••</button>
+
+                <button className="more-btn">•••</button>
               </div>
 
               <p className="post-text">{post.text}</p>
 
-              <div className="post-image" style={{background: post.color}}>
-                <span className="image-label">A moment worth sharing ✨</span>
+              <div
+                className="post-image"
+                style={{ background: post.color }}
+              >
+                <span className="image-label">
+                  A moment worth sharing ✨
+                </span>
               </div>
 
               <div className="post-actions">
                 <div>
                   <button
                     className={liked[index] ? 'active-like' : ''}
-                    onClick={() => setLiked({...liked, [index]: !liked[index]})}
-                    aria-label="Like post"
+                    onClick={() =>
+                      setLiked({
+                        ...liked,
+                        [index]: !liked[index]
+                      })
+                    }
                   >
-                    <Heart fill={liked[index] ? 'currentColor' : 'none'} />
+                    <Heart
+                      fill={liked[index] ? 'currentColor' : 'none'}
+                    />
                   </button>
-                  <button aria-label="Comment"><MessageCircle /></button>
-                  <button aria-label="Share"><Send /></button>
+
+                  <button>
+                    <MessageCircle />
+                  </button>
+
+                  <button>
+                    <Send />
+                  </button>
                 </div>
+
                 <button
                   className={saved[index] ? 'active-save' : ''}
-                  onClick={() => setSaved({...saved, [index]: !saved[index]})}
-                  aria-label="Save post"
+                  onClick={() =>
+                    setSaved({
+                      ...saved,
+                      [index]: !saved[index]
+                    })
+                  }
                 >
-                  <Bookmark fill={saved[index] ? 'currentColor' : 'none'} />
+                  <Bookmark
+                    fill={saved[index] ? 'currentColor' : 'none'}
+                  />
                 </button>
               </div>
 
@@ -134,12 +234,12 @@ export default function App() {
 
       <nav className="bottom-nav">
         {[
-          {name: 'Home', icon: Home},
-          {name: 'Explore', icon: Compass},
-          {name: 'Create', icon: Plus},
-          {name: 'Inbox', icon: MessageCircle},
-          {name: 'Profile', icon: UserRound}
-        ].map(({name, icon: Icon}) => (
+          { name: 'Home', icon: Home },
+          { name: 'Explore', icon: Compass },
+          { name: 'Create', icon: Plus },
+          { name: 'Inbox', icon: MessageCircle },
+          { name: 'Profile', icon: UserRound }
+        ].map(({ name, icon: Icon }) => (
           <button
             key={name}
             className={active === name ? 'nav-active' : ''}
