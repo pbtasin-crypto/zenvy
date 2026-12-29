@@ -1,14 +1,19 @@
 
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const SUPABASE_URL = 'https://tsjauuvxnswxwimpejcb.supabase.co';
 
-if (!supabaseUrl || !supabaseKey) {
-  console.warn('Supabase environment variables are missing.');
-}
+const SUPABASE_PUBLISHABLE_KEY =
+  'YOUR_SUPABASE_PUBLISHABLE_KEY';
 
 export const supabase = createClient(
-  supabaseUrl || 'https://tsjauuvxnswxwimpejcb.supabase.co',
-  supabaseKey || 'sb_publishable_8kdpryJvpXQWNeKrMUM7-A_jF3zcQHh'
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true
+    }
+  }
 );
